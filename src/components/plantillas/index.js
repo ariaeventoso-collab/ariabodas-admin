@@ -1,26 +1,24 @@
-import PlantillaClasica from './PlantillaClasica'
-import PlantillaJardinBotanico from './PlantillaJardinBotanico'
-import PlantillaGaleriaElegante from './PlantillaGaleriaElegante'
 import PlantillaPaolaYJorge from './PlantillaPaolaYJorge'
 
 // ============================================
 // REGISTRO DE PLANTILLAS
 // Cada boda tiene un campo "plantilla_id" que dice cuál usar.
-// Para agregar una plantilla nueva (ej. diseñada en Lovable):
+//
+// Todas las plantillas son DEDICADAS: se diseñan en Lovable para una boda
+// y se integran aquí. Traen todo escrito dentro (nombres, fecha, fotos,
+// itinerario, vestimenta, regalos), así que no se configuran desde el panel.
+//
+// Para agregar una plantilla nueva:
 //   1. Crea el archivo PlantillaNombre.jsx en esta misma carpeta
 //   2. Impórtalo aquí arriba
-//   3. Agrégalo al objeto de abajo con un id corto (ej. "moderna")
-// No hay que tocar nada más - PublicInvitation.jsx la reconoce sola.
-//
-// "paola_y_jorge" es una plantilla DEDICADA, solo para ese evento
-// (nombres, fecha e itinerario están escritos directo en el archivo).
+//   3. Agrégalo a la lista de abajo con un id corto y un nombre visible
+// Aparece sola en la pestaña Diseño y PublicInvitation.jsx la reconoce sola.
 // ============================================
 
-export const plantillas = {
-  clasica: PlantillaClasica,
-  jardin_botanico: PlantillaJardinBotanico,
-  galeria_elegante: PlantillaGaleriaElegante,
-  paola_y_jorge: PlantillaPaolaYJorge,
-}
+export const PLANTILLAS = [
+  { id: 'paola_y_jorge', nombre: 'Paola y Jorge — sobre de kraft', componente: PlantillaPaolaYJorge },
+]
 
-export const plantillaPorDefecto = 'clasica'
+export function buscarPlantilla(id) {
+  return PLANTILLAS.find(p => p.id === id) || null
+}

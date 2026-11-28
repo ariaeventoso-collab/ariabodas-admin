@@ -39,7 +39,7 @@ export default function CrearBoda({ onCreada, onCancelar }) {
         fecha_evento: new Date(fecha),
         colores: { primario: '#7C8B6F', secundario: '#E7ECE1' },
         imagen_fondo_url: '',
-        plantilla_id: 'clasica',
+        plantilla_id: null, // se asigna en Diseño cuando su plantilla esté integrada
         activa: true,
         creada_en: new Date(),
       })

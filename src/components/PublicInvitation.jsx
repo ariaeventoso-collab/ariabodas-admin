@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { collection, query, where, getDocs } from 'firebase/firestore'
 import { db } from '../lib/firebaseClient'
-import { plantillas, plantillaPorDefecto } from './plantillas'
+import { buscarPlantilla } from './plantillas'
 
 // Este componente NO dibuja la invitación directamente - solo carga los
 // datos de la boda y decide qué plantilla visual usar según boda.plantilla_id.
@@ -48,8 +48,23 @@ export default function PublicInvitation() {
     return <PantallaCentrada><p style={{ color: '#a33', fontSize: 14 }}>{error}</p></PantallaCentrada>
   }
 
-  const idPlantilla = boda.plantilla_id || plantillaPorDefecto
-  const Plantilla = plantillas[idPlantilla] || plantillas[plantillaPorDefecto]
+  const plantilla = buscarPlantilla(boda.plantilla_id)
+
+  // Boda sin plantilla todavía: su diseño aún no se integra
+  if (!plantilla) {
+    const pareja = [boda.nombre_novio_1, boda.nombre_novio_2].filter(Boolean).join(' & ')
+    return (
+      <PantallaCentrada>
+        <div style={{ textAlign: 'center', padding: '0 24px' }}>
+          {pareja && <p style={{ fontFamily: 'Georgia, serif', fontSize: 34, margin: 0, color: '#2B2420' }}>{pareja}</p>}
+          <p style={{ color: '#8A7A6E', fontSize: 14, marginTop: 14, letterSpacing: '0.08em' }}>
+            Su invitación estará lista muy pronto.
+          </p>
+        </div>
+      </PantallaCentrada>
+    )
+  }
+  const Plantilla = plantilla.componente
 
   // IMPORTANTE: pasar modoPreview a la plantilla no es suficiente por sí
   // solo — cada PlantillaX.jsx debe revisar este flag para:

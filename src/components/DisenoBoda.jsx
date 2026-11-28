@@ -1,83 +1,28 @@
 import { useState } from 'react'
 import { doc, updateDoc } from 'firebase/firestore'
 import { db } from '../lib/firebaseClient'
+import { PLANTILLAS } from './plantillas'
 
-// Lista de plantillas disponibles para elegir. Cuando agregues una nueva
-// en src/components/plantillas/, agrégala aquí también con su nombre visible.
-const PLANTILLAS_DISPONIBLES = [
-  { id: 'clasica', nombre: 'Clásica — sobre animado' },
-  { id: 'jardin_botanico', nombre: 'Jardín Botánico — salvia y dorado' },
-  { id: 'galeria_elegante', nombre: 'Galería Elegante — arcilla y fotografía' },
-  { id: 'paola_y_jorge', nombre: 'Paola y Jorge — sobre de kraft (dedicada)' },
-]
-
-const TIPOS_REGALO = [
-  { id: 'link_tienda', label: 'Link a tienda (Amazon, Liverpool, etc.)' },
-  { id: 'cuenta_deposito', label: 'Cuenta para depósito' },
-  { id: 'sobrecitos', label: 'Se aceptan sobrecitos' },
-]
-
+// Pestaña Diseño: solo se elige qué plantilla usa la boda.
+// Las plantillas son dedicadas (se diseñan en Lovable y se integran en
+// src/components/plantillas/), así que traen sus textos, colores, fotos,
+// itinerario y regalos escritos dentro: aquí no se configura nada de eso.
 export default function DisenoBoda({ boda, onGuardado }) {
+  const [plantillaId, setPlantillaId] = useState(boda.plantilla_id || '')
   const [guardando, setGuardando] = useState(false)
   const [mensaje, setMensaje] = useState(null)
+  const [guardadoId, setGuardadoId] = useState(boda.plantilla_id || '')
 
-  const [plantillaId, setPlantillaId] = useState(boda.plantilla_id || 'clasica')
-  const [colorPrimario, setColorPrimario] = useState(boda.colores?.primario || '#7C8B6F')
-  const [colorSecundario, setColorSecundario] = useState(boda.colores?.secundario || '#E7ECE1')
-  const [imagenFondo, setImagenFondo] = useState(boda.imagen_fondo_url || '')
-  const [galeriaFotos, setGaleriaFotos] = useState((boda.galeria_fotos || []).join('\n'))
+  // Una boda vieja puede tener una plantilla que ya no existe
+  const plantillaDesconocida = boda.plantilla_id && !PLANTILLAS.some(p => p.id === boda.plantilla_id)
+  const sinCambios = plantillaId === guardadoId
 
-  const [itinerario, setItinerario] = useState(boda.itinerario || [])
-  const [tiposRegalo, setTiposRegalo] = useState(boda.regalos?.tipo || [])
-  const [linkTiendaNombre, setLinkTiendaNombre] = useState(boda.regalos?.link_tienda?.nombre_tienda || '')
-  const [linkTiendaUrl, setLinkTiendaUrl] = useState(boda.regalos?.link_tienda?.url || '')
-  const [banco, setBanco] = useState(boda.regalos?.cuenta_deposito?.banco || '')
-  const [titular, setTitular] = useState(boda.regalos?.cuenta_deposito?.titular || '')
-  const [numeroCuenta, setNumeroCuenta] = useState(boda.regalos?.cuenta_deposito?.numero_cuenta || '')
-  const [textoSobrecitos, setTextoSobrecitos] = useState(boda.regalos?.sobrecitos?.texto_mostrar || 'Se aceptan sobrecitos')
-
-  const [codigoVestimenta, setCodigoVestimenta] = useState(boda.codigo_vestimenta || '')
-  const [notasAdicionales, setNotasAdicionales] = useState(boda.notas_adicionales || '')
-
-  // ---- Itinerario: agregar/quitar/editar eventos ----
-  function agregarEvento() {
-    setItinerario([...itinerario, { nombre_evento: '', hora: '', lugar: '', link_mapa: '' }])
-  }
-  function actualizarEvento(i, campo, valor) {
-    const copia = [...itinerario]
-    copia[i] = { ...copia[i], [campo]: valor }
-    setItinerario(copia)
-  }
-  function quitarEvento(i) {
-    setItinerario(itinerario.filter((_, idx) => idx !== i))
-  }
-
-  function alternarTipoRegalo(id) {
-    setTiposRegalo(prev => prev.includes(id) ? prev.filter(t => t !== id) : [...prev, id])
-  }
-
-  async function guardarTodo() {
+  async function guardar() {
     setGuardando(true)
     setMensaje(null)
-
-    const datos = {
-      plantilla_id: plantillaId,
-      colores: { primario: colorPrimario, secundario: colorSecundario },
-      imagen_fondo_url: imagenFondo.trim(),
-      galeria_fotos: galeriaFotos.split('\n').map(u => u.trim()).filter(Boolean),
-      itinerario: itinerario.filter(ev => ev.nombre_evento.trim()),
-      regalos: {
-        tipo: tiposRegalo,
-        link_tienda: { nombre_tienda: linkTiendaNombre.trim(), url: linkTiendaUrl.trim() },
-        cuenta_deposito: { banco: banco.trim(), titular: titular.trim(), numero_cuenta: numeroCuenta.trim() },
-        sobrecitos: { texto_mostrar: textoSobrecitos.trim() },
-      },
-      codigo_vestimenta: codigoVestimenta.trim(),
-      notas_adicionales: notasAdicionales.trim(),
-    }
-
     try {
-      await updateDoc(doc(db, 'bodas', boda.id), datos)
+      await updateDoc(doc(db, 'bodas', boda.id), { plantilla_id: plantillaId || null })
+      setGuardadoId(plantillaId)
       setMensaje('Guardado correctamente.')
       onGuardado?.()
     } catch (e) {
@@ -88,132 +33,42 @@ export default function DisenoBoda({ boda, onGuardado }) {
 
   return (
     <div style={{ maxWidth: 720, margin: '1.5rem auto 4rem', padding: '0 1.5rem' }}>
-
-      {/* ---- Plantilla ---- */}
-      <Bloque titulo="Plantilla visual">
-        <select value={plantillaId} onChange={e => setPlantillaId(e.target.value)} style={campoEstilo}>
-          {PLANTILLAS_DISPONIBLES.map(p => (
-            <option key={p.id} value={p.id}>{p.nombre}</option>
-          ))}
-        </select>
-      </Bloque>
-
-      {/* ---- Colores e imagen ---- */}
-      <Bloque titulo="Colores e imagen de fondo">
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 10 }}>
-          <div>
-            <label style={etiquetaEstilo}>Color primario</label>
-            <input type="color" value={colorPrimario} onChange={e => setColorPrimario(e.target.value)} style={{ width: '100%', height: 38, border: '0.5px solid var(--color-border)', borderRadius: 8 }} />
-          </div>
-          <div>
-            <label style={etiquetaEstilo}>Color de fondo</label>
-            <input type="color" value={colorSecundario} onChange={e => setColorSecundario(e.target.value)} style={{ width: '100%', height: 38, border: '0.5px solid var(--color-border)', borderRadius: 8 }} />
-          </div>
-        </div>
-        <label style={etiquetaEstilo}>URL de imagen de fondo (opcional)</label>
-        <input type="text" value={imagenFondo} onChange={e => setImagenFondo(e.target.value)} placeholder="https://..." style={campoEstilo} />
-
-        <label style={{ ...etiquetaEstilo, marginTop: 10 }}>Galería de fotos (opcional, una URL por línea)</label>
-        <textarea
-          value={galeriaFotos}
-          onChange={e => setGaleriaFotos(e.target.value)}
-          placeholder={'https://...foto1.jpg\nhttps://...foto2.jpg'}
-          rows={5}
-          style={{ ...campoEstilo, resize: 'vertical', fontFamily: 'inherit' }}
-        />
-      </Bloque>
-
-      {/* ---- Itinerario ---- */}
-      <Bloque titulo="Itinerario">
-        {itinerario.map((ev, i) => (
-          <div key={i} style={{ background: 'var(--color-surface-muted)', borderRadius: 8, padding: 10, marginBottom: 8 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 8, marginBottom: 6 }}>
-              <input type="text" placeholder="Nombre del evento (ej. Ceremonia)" value={ev.nombre_evento} onChange={e => actualizarEvento(i, 'nombre_evento', e.target.value)} style={campoEstilo} />
-              <input type="time" value={ev.hora} onChange={e => actualizarEvento(i, 'hora', e.target.value)} style={campoEstilo} />
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: 8 }}>
-              <input type="text" placeholder="Lugar" value={ev.lugar} onChange={e => actualizarEvento(i, 'lugar', e.target.value)} style={campoEstilo} />
-              <input type="text" placeholder="Link de mapa" value={ev.link_mapa} onChange={e => actualizarEvento(i, 'link_mapa', e.target.value)} style={campoEstilo} />
-              <button onClick={() => quitarEvento(i)} style={botonQuitarEstilo}>✕</button>
-            </div>
-          </div>
+      <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', marginBottom: 8, fontFamily: 'var(--font-sans)' }}>
+        Plantilla de la invitación
+      </p>
+      <select value={plantillaId} onChange={e => setPlantillaId(e.target.value)} style={campoEstilo}>
+        <option value="">Sin plantilla todavía (invitación en preparación)</option>
+        {plantillaDesconocida && plantillaId === boda.plantilla_id && (
+          <option value={boda.plantilla_id}>{boda.plantilla_id} (ya no existe)</option>
+        )}
+        {PLANTILLAS.map(p => (
+          <option key={p.id} value={p.id}>{p.nombre}</option>
         ))}
-        <button onClick={agregarEvento} style={botonAgregarEstilo}>+ Agregar evento</button>
-      </Bloque>
+      </select>
 
-      {/* ---- Regalos ---- */}
-      <Bloque titulo="Mesa de regalos">
-        {TIPOS_REGALO.map(t => (
-          <label key={t.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, marginBottom: 8, fontFamily: 'var(--font-sans)' }}>
-            <input type="checkbox" checked={tiposRegalo.includes(t.id)} onChange={() => alternarTipoRegalo(t.id)} />
-            {t.label}
-          </label>
-        ))}
-
-        {tiposRegalo.includes('link_tienda') && (
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 8, marginBottom: 10 }}>
-            <input type="text" placeholder="Nombre tienda (ej. Liverpool)" value={linkTiendaNombre} onChange={e => setLinkTiendaNombre(e.target.value)} style={campoEstilo} />
-            <input type="text" placeholder="URL de la mesa de regalos" value={linkTiendaUrl} onChange={e => setLinkTiendaUrl(e.target.value)} style={campoEstilo} />
-          </div>
-        )}
-
-        {tiposRegalo.includes('cuenta_deposito') && (
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginBottom: 10 }}>
-            <input type="text" placeholder="Banco" value={banco} onChange={e => setBanco(e.target.value)} style={campoEstilo} />
-            <input type="text" placeholder="Titular" value={titular} onChange={e => setTitular(e.target.value)} style={campoEstilo} />
-            <input type="text" placeholder="Número de cuenta" value={numeroCuenta} onChange={e => setNumeroCuenta(e.target.value)} style={campoEstilo} />
-          </div>
-        )}
-
-        {tiposRegalo.includes('sobrecitos') && (
-          <input type="text" value={textoSobrecitos} onChange={e => setTextoSobrecitos(e.target.value)} style={campoEstilo} />
-        )}
-      </Bloque>
-
-      {/* ---- Vestimenta y notas ---- */}
-      <Bloque titulo="Código de vestimenta (opcional)">
-        <input type="text" value={codigoVestimenta} onChange={e => setCodigoVestimenta(e.target.value)} placeholder="Ej. Formal, colores tierra" style={campoEstilo} />
-      </Bloque>
-
-      <Bloque titulo="Notas adicionales (opcional)">
-        <textarea
-          value={notasAdicionales} onChange={e => setNotasAdicionales(e.target.value)}
-          placeholder="Ej. Hashtag del evento, boda libre de niños, etc."
-          rows={3}
-          style={{ ...campoEstilo, resize: 'vertical' }}
-        />
-      </Bloque>
+      <p style={{ fontSize: 12, color: 'var(--color-text-muted)', margin: '10px 0 18px', lineHeight: 1.5, fontFamily: 'var(--font-sans)' }}>
+        Cada plantilla se diseña en Lovable para su boda y trae todo dentro: textos, colores, fotos,
+        itinerario y regalos. Si la plantilla de esta boda no aparece en la lista, todavía falta integrarla.
+        Mientras no tenga plantilla, la invitación muestra “Su invitación estará lista muy pronto”.
+      </p>
 
       {mensaje && <p style={{ fontSize: 13, color: 'var(--color-sage-text)', marginBottom: 10 }}>{mensaje}</p>}
 
       <button
-        onClick={guardarTodo} disabled={guardando}
-        style={{ background: 'var(--color-sage)', color: '#fff', border: 'none', borderRadius: 8, padding: '10px 20px', fontSize: 14 }}
+        onClick={guardar} disabled={guardando || sinCambios}
+        style={{
+          background: 'var(--color-sage)', color: '#fff', border: 'none', borderRadius: 8,
+          padding: '10px 20px', fontSize: 14, opacity: sinCambios ? 0.5 : 1,
+          cursor: sinCambios ? 'default' : 'pointer',
+        }}
       >
-        {guardando ? 'Guardando…' : 'Guardar cambios'}
+        {guardando ? 'Guardando…' : 'Guardar'}
       </button>
     </div>
   )
 }
 
-function Bloque({ titulo, children }) {
-  return (
-    <div style={{ marginBottom: 22 }}>
-      <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', marginBottom: 8, fontFamily: 'var(--font-sans)' }}>{titulo}</p>
-      {children}
-    </div>
-  )
-}
-
-const etiquetaEstilo = { fontSize: 11, color: 'var(--color-text-secondary)', display: 'block', marginBottom: 3, fontFamily: 'var(--font-sans)' }
 const campoEstilo = {
   width: '100%', padding: '7px 9px', border: '0.5px solid var(--color-border)',
   borderRadius: 8, fontSize: 13, fontFamily: 'var(--font-sans)', boxSizing: 'border-box',
-}
-const botonAgregarEstilo = {
-  fontSize: 12, background: 'transparent', border: '0.5px solid var(--color-border)',
-  borderRadius: 8, padding: '6px 12px', color: 'var(--color-text-secondary)',
-}
-const botonQuitarEstilo = {
-  background: 'none', border: 'none', color: 'var(--color-coral-text)', cursor: 'pointer', fontSize: 13,
 }
