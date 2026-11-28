@@ -8,6 +8,7 @@ import DisenoBoda from './DisenoBoda'
 import CrearBoda from './CrearBoda'
 import MensajesBoda from './MensajesBoda'
 import CRMWhatsapp from './CRMWhatsapp'
+import { eliminarBodaCompleta } from '../lib/eliminarBoda'
 
 function iniciales(nombre1, nombre2) {
   const a = nombre1?.[0]?.toUpperCase() || ''
@@ -15,10 +16,14 @@ function iniciales(nombre1, nombre2) {
   return `${a}${b}`
 }
 
+// Días que faltan, contando por fecha (el día de la boda = 0).
+// La fecha de la boda se lee en UTC (ver nota en el formato de fecha).
 function diasRestantes(fecha) {
   if (!fecha) return null
   const hoy = new Date()
-  const dias = Math.ceil((fecha.getTime() - hoy.getTime()) / 86400000)
+  const hoyDia = Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate())
+  const bodaDia = Date.UTC(fecha.getUTCFullYear(), fecha.getUTCMonth(), fecha.getUTCDate())
+  const dias = Math.round((bodaDia - hoyDia) / 86400000)
   return dias >= 0 ? dias : null
 }
 
@@ -138,6 +143,32 @@ export default function AdminPanel() {
     restaurado.current = true
 
     setCargando(false)
+  }
+
+  // Borrar una boda para siempre (con sus invitados, mesas y accesos).
+  // Se pide escribir BORRAR para que no se haga por accidente.
+  const [eliminandoId, setEliminandoId] = useState(null)
+  async function eliminarBoda(boda, e) {
+    e.stopPropagation() // no abrir la boda al hacer click
+    const pareja = `${boda.nombre_novio_1} & ${boda.nombre_novio_2}`
+    const familias = boda.invitados?.length || 0
+    const respuesta = window.prompt(
+      `Vas a borrar para siempre la boda "${pareja}": ${familias} familias de invitados, ` +
+      `${boda.totalMesas || 0} mesas y los accesos de novios y wedding planner.\n\n` +
+      `Esto no se puede deshacer. Escribe BORRAR para confirmar.`
+    )
+    if (respuesta?.trim().toUpperCase() !== 'BORRAR') return
+
+    setEliminandoId(boda.id)
+    try {
+      await eliminarBodaCompleta(boda.id)
+      setBodas(prev => prev.filter(b => b.id !== boda.id))
+      if (leerGuardado(CLAVE_BODA) === boda.id) guardar(CLAVE_BODA, null)
+    } catch (err) {
+      window.alert('No se pudo borrar la boda completa. Lo que quedó sigue en la lista; intenta de nuevo.')
+      cargarBodas()
+    }
+    setEliminandoId(null)
   }
 
   async function toggleDestacadaEnLanding(boda, e) {
@@ -315,8 +346,10 @@ export default function AdminPanel() {
             const porcentaje = totalPases > 0 ? Math.min(100, Math.round((pasesConfirmados / totalPases) * 100)) : 0
             const fechaObj = boda.fecha_evento?.toDate ? boda.fecha_evento.toDate() : null
             const dias = diasRestantes(fechaObj)
+            // timeZone UTC: la fecha se guarda como día (sin hora real), así que
+            // se lee en UTC para que no aparezca el día anterior.
             const fecha = fechaObj?.toLocaleDateString('es-MX', {
-              day: 'numeric', month: 'short', year: 'numeric',
+              day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
             })
 
             return (
@@ -357,6 +390,15 @@ export default function AdminPanel() {
                       {dias} días
                     </span>
                   )}
+                  {dias === null && fechaObj && (
+                    <span style={{
+                      fontSize: 9, letterSpacing: '0.08em', textTransform: 'uppercase',
+                      background: 'var(--color-surface-muted)', color: 'var(--color-text-muted)',
+                      padding: '3px 8px', borderRadius: 20, whiteSpace: 'nowrap',
+                    }}>
+                      Ya pasó
+                    </span>
+                  )}
                 </div>
                 <div style={{ height: 1, background: 'var(--color-surface-muted)', marginBottom: 12 }} />
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14 }}>
@@ -370,11 +412,14 @@ export default function AdminPanel() {
                   </div>
                   <span style={{ fontSize: 11, color: 'var(--color-text-muted)', whiteSpace: 'nowrap' }}>{boda.totalMesas} mesas</span>
                 </div>
+                <div style={{
+                  display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
+                  marginTop: 12, paddingTop: 10, borderTop: '0.5px solid var(--color-surface-muted)',
+                }}>
                 <label
                   onClick={(e) => e.stopPropagation()}
                   style={{
-                    display: 'flex', alignItems: 'center', gap: 6, marginTop: 12, paddingTop: 10,
-                    borderTop: '0.5px solid var(--color-surface-muted)', fontSize: 11,
+                    display: 'flex', alignItems: 'center', gap: 6, fontSize: 11,
                     color: 'var(--color-text-secondary)', cursor: 'pointer',
                   }}
                 >
@@ -386,6 +431,17 @@ export default function AdminPanel() {
                   />
                   Destacar en landing (ariabodas.com)
                 </label>
+                <button
+                  onClick={(e) => eliminarBoda(boda, e)}
+                  disabled={eliminandoId === boda.id}
+                  style={{
+                    background: 'none', border: 'none', padding: 0, fontSize: 11,
+                    color: 'var(--color-coral-text)', cursor: 'pointer', whiteSpace: 'nowrap',
+                  }}
+                >
+                  {eliminandoId === boda.id ? 'Borrando…' : 'Eliminar'}
+                </button>
+                </div>
               </div>
             )
           })}

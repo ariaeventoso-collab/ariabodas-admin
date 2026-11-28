@@ -36,7 +36,9 @@ export default function CrearBoda({ onCreada, onCancelar }) {
         slug: slugSugerido,
         ciudad: ciudad.trim(),
         estado: estado.trim(),
-        fecha_evento: new Date(fecha),
+        // "2026-11-28" se guarda a mediodía UTC: así se ve el mismo día en
+        // cualquier zona horaria de México (a medianoche UTC salía un día antes).
+        fecha_evento: new Date(`${fecha}T12:00:00Z`),
         colores: { primario: '#7C8B6F', secundario: '#E7ECE1' },
         imagen_fondo_url: '',
         plantilla_id: null, // se asigna en Diseño cuando su plantilla esté integrada
