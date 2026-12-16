@@ -126,6 +126,18 @@ export default function FormulariosRecibidos({ onVolver, onCambio }) {
           {(f.padrinos_ceremonia || []).map((pc, i) => <Dato key={i} k={`Padrinos de ${pc.rol || '…'}`} v={pc.nombres} />)}
         </Bloque>
 
+        <Bloque titulo="Fotos de sesión" caja={caja}>
+          {f.link_fotos && (
+            <a href={f.link_fotos} target="_blank" rel="noreferrer" style={{
+              display: 'inline-block', fontSize: 13, fontWeight: 500, background: 'var(--color-ink)', color: 'var(--color-coral)',
+              borderRadius: 8, padding: '7px 14px', textDecoration: 'none', marginBottom: 6,
+            }}>Abrir carpeta de fotos →</a>
+          )}
+          <Dato k="Estado" v={f.fotos_estado} />
+          <Dato k="Indicaciones" v={f.fotos_notas} />
+          {!f.link_fotos && !f.fotos_estado && !f.fotos_notas && <p style={{ fontSize: 13, color: 'var(--color-text-muted)', margin: 0 }}>Sin fotos (revisa si las mandaron por WhatsApp).</p>}
+        </Bloque>
+
         <Bloque titulo="Itinerario" caja={caja}>
           {(f.itinerario || []).length === 0 && <p style={{ fontSize: 13, color: 'var(--color-text-muted)', margin: 0 }}>Sin eventos.</p>}
           {(f.itinerario || []).map((e, i, arr) => (
@@ -201,7 +213,10 @@ export default function FormulariosRecibidos({ onVolver, onCambio }) {
                 Boda: {fechaBonita(f.fecha_boda)} · Recibido {f.creado?.toDate ? f.creado.toDate().toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) : ''}
               </span>
             </span>
-            <Etiqueta estado={f.estado} />
+            <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+              {f.link_fotos && <span title="Mandaron link de fotos" style={{ fontSize: 11.5, color: 'var(--color-sage-text)', background: 'var(--color-sage-light)', borderRadius: 999, padding: '4px 9px' }}>Fotos ✓</span>}
+              <Etiqueta estado={f.estado} />
+            </span>
           </button>
         ))}
       </div>

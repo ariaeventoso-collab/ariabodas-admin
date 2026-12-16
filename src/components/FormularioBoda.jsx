@@ -45,6 +45,8 @@ const VACIO = {
   // Padres y padrinos
   familia_1: ladoVacio(), familia_2: ladoVacio(),
   padrinos_ceremonia: [],
+  // Fotos de sesión
+  link_fotos: '', fotos_estado: '', fotos_notas: '',
   // Itinerario
   itinerario: [],
   // Confirmación
@@ -185,7 +187,7 @@ export default function FormularioBoda() {
           <p className="fb-kicker">¡Gracias!</p>
           <h1 className="fb-h1">Recibimos la información de su boda</h1>
           <p className="fb-sub">Nos pondremos en contacto con ustedes para empezar a diseñar su invitación.</p>
-          <p className="fb-sub">Si tienen imágenes de referencia (paleta, monograma, invitaciones que les gusten), mándenlas por WhatsApp:</p>
+          <p className="fb-sub">Si tienen imágenes de referencia o sus fotos de sesión y no las pusieron en un link, mándenlas por WhatsApp:</p>
           <a className="fb-btn" href={`https://wa.me/${WHATSAPP_ARIA}?text=${msg}`} target="_blank" rel="noreferrer">
             Enviar referencias por WhatsApp
           </a>
@@ -317,8 +319,28 @@ export default function FormularioBoda() {
           </div>
         </Seccion>
 
-        {/* ---------- 04 ITINERARIO ---------- */}
-        <Seccion n="04" titulo="Itinerario y lugares" sub="Agreguen todos los eventos que quieran (ceremonia, fiesta, after, postboda…). Se acomodan solos por día y hora.">
+        {/* ---------- 04 FOTOS ---------- */}
+        <Seccion n="04" titulo="Sus fotos" sub="Las fotos de su sesión (preboda, compromiso…) que usaremos en el diseño de su invitación, como portada y galería.">
+          <Campo etiqueta="¿Ya tienen sus fotos?">
+            <div className="fb-chips">
+              {['Sí, ya las tenemos', 'Aún no, las tendremos pronto', 'No haremos sesión'].map(op => (
+                <button type="button" key={op} className={`fb-chip ${d.fotos_estado === op ? 'on' : ''}`} onClick={() => setD(p => ({ ...p, fotos_estado: p.fotos_estado === op ? '' : op }))}>{op}</button>
+              ))}
+            </div>
+          </Campo>
+          {d.fotos_estado !== 'No haremos sesión' && (
+            <Campo etiqueta="Link de la carpeta con sus fotos" ayuda="Google Drive, WeTransfer, Dropbox, Google Fotos o el link que les mandó su fotógrafo. Si es Drive, revisen que diga “Cualquier persona con el enlace”. De preferencia en la mejor calidad (originales).">
+              <input type="url" inputMode="url" value={d.link_fotos} onChange={e => setD(p => ({ ...p, link_fotos: limpiarLink(e.target.value) }))} placeholder="https://drive.google.com/…" />
+            </Campo>
+          )}
+          <Campo etiqueta="¿Alguna foto favorita o indicación?" ayuda="Ej. “la del beso en la playa para la portada”, “no usar la #12”, “el fotógrafo nos las entrega el 20 de enero”.">
+            <textarea rows={2} value={d.fotos_notas} onChange={set('fotos_notas')} />
+          </Campo>
+          <p className="fb-ayuda" style={{ margin: 0 }}>¿No tienen link? También pueden mandarnos sus fotos por WhatsApp al terminar el formulario.</p>
+        </Seccion>
+
+        {/* ---------- 05 ITINERARIO ---------- */}
+        <Seccion n="05" titulo="Itinerario y lugares" sub="Agreguen todos los eventos que quieran (ceremonia, fiesta, after, postboda…). Se acomodan solos por día y hora.">
           {d.itinerario.length === 0 && (
             <p className="fb-vacio">Aún no hay eventos. Toquen uno de abajo para empezar.</p>
           )}
@@ -358,8 +380,8 @@ export default function FormularioBoda() {
           </div>
         </Seccion>
 
-        {/* ---------- 05 CONFIRMACIÓN ---------- */}
-        <Seccion n="05" titulo="Confirmación de asistencia">
+        {/* ---------- 06 CONFIRMACIÓN ---------- */}
+        <Seccion n="06" titulo="Confirmación de asistencia">
           <Fila>
             <Campo etiqueta="Fecha límite para confirmar"><input type="date" value={d.fecha_limite_rsvp} onChange={set('fecha_limite_rsvp')} /></Campo>
             <Campo etiqueta="Número aproximado de invitados"><input type="number" inputMode="numeric" min="0" value={d.invitados_aprox} onChange={set('invitados_aprox')} /></Campo>
@@ -380,8 +402,8 @@ export default function FormularioBoda() {
           </Campo>
         </Seccion>
 
-        {/* ---------- 06 REGALOS ---------- */}
-        <Seccion n="06" titulo="Mesa de regalos" sub="Marquen las opciones que quieran ofrecer. Pueden marcar más de una.">
+        {/* ---------- 07 REGALOS ---------- */}
+        <Seccion n="07" titulo="Mesa de regalos" sub="Marquen las opciones que quieran ofrecer. Pueden marcar más de una.">
           <Opcion checked={d.regalo_tienda} onChange={set('regalo_tienda')} titulo="Mesa en tienda departamental" detalle="Liverpool, Amazon, Palacio de Hierro…" />
           {d.regalo_tienda && (
             <div className="fb-sub-bloque">
@@ -413,8 +435,8 @@ export default function FormularioBoda() {
           </Campo>
         </Seccion>
 
-        {/* ---------- 07 ALGO MÁS ---------- */}
-        <Seccion n="07" titulo="¿Algo más que quieran que sepamos?">
+        {/* ---------- 08 ALGO MÁS ---------- */}
+        <Seccion n="08" titulo="¿Algo más que quieran que sepamos?">
           <Campo etiqueta="Notas o detalles importantes para ustedes"><textarea rows={4} value={d.algo_mas} onChange={set('algo_mas')} /></Campo>
         </Seccion>
 
