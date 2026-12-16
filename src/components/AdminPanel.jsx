@@ -8,6 +8,7 @@ import DisenoBoda from './DisenoBoda'
 import CrearBoda from './CrearBoda'
 import MensajesBoda from './MensajesBoda'
 import CRMWhatsapp from './CRMWhatsapp'
+import FormulariosRecibidos from './FormulariosRecibidos'
 import { eliminarBodaCompleta } from '../lib/eliminarBoda'
 
 function iniciales(nombre1, nombre2) {
@@ -64,6 +65,17 @@ export default function AdminPanel() {
     guardar(CLAVE_BODA, bodaSeleccionada?.id || null)
   }, [bodaSeleccionada])
   const [mostrarCrearBoda, setMostrarCrearBoda] = useState(false)
+
+  // Formularios que mandan los novios desde /formulario
+  const [verFormularios, setVerFormularios] = useState(false)
+  const [formulariosNuevos, setFormulariosNuevos] = useState(0)
+  async function contarFormulariosNuevos() {
+    try {
+      const snap = await getDocs(query(collection(db, 'formularios'), where('estado', '==', 'nuevo')))
+      setFormulariosNuevos(snap.size)
+    } catch { /* si aún no hay reglas para formularios, no pasa nada */ }
+  }
+  useEffect(() => { contarFormulariosNuevos() }, [])
 
   // Cuando entras al detalle de una boda, registramos un paso en el
   // historial del navegador. Así, si el usuario presiona "atrás", en vez
@@ -202,6 +214,10 @@ export default function AdminPanel() {
     0
   )
 
+  if (verFormularios) {
+    return <FormulariosRecibidos onVolver={() => setVerFormularios(false)} onCambio={contarFormulariosNuevos} />
+  }
+
   if (bodaSeleccionada) {
     return (
       <div>
@@ -274,7 +290,21 @@ export default function AdminPanel() {
           </p>
           <img src="/logo-aria.png" alt="Aria Eventos" style={{ height: 30, width: 'auto', display: 'block' }} />
         </div>
-        <span style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>Panel de administrador</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <button onClick={() => setVerFormularios(true)} style={{
+            fontSize: 13, background: 'transparent', border: '0.5px solid var(--color-border)',
+            borderRadius: 10, padding: '7px 14px', color: 'var(--color-text-primary)', cursor: 'pointer',
+            display: 'inline-flex', alignItems: 'center', gap: 8,
+          }}>
+            Formularios
+            {formulariosNuevos > 0 && (
+              <span style={{ fontSize: 11, fontWeight: 600, background: 'var(--color-ink)', color: 'var(--color-coral)', borderRadius: 999, padding: '2px 8px' }}>
+                {formulariosNuevos} nuevo{formulariosNuevos === 1 ? '' : 's'}
+              </span>
+            )}
+          </button>
+          <span style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>Panel de administrador</span>
+        </div>
       </div>
 
       <div style={{
