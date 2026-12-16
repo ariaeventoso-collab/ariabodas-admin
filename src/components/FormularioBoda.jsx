@@ -187,6 +187,7 @@ export default function FormularioBoda() {
           <p className="fb-kicker">¡Gracias!</p>
           <h1 className="fb-h1">Recibimos la información de su boda</h1>
           <p className="fb-sub">Nos pondremos en contacto con ustedes para empezar a diseñar su invitación.</p>
+          {d.link_fotos && <p className="fb-sub"><strong>Recuerden:</strong> la carpeta de sus fotos debe estar pública (“Cualquier persona con el enlace”) para que podamos verlas.</p>}
           <p className="fb-sub">Si tienen imágenes de referencia o sus fotos de sesión y no las pusieron en un link, mándenlas por WhatsApp:</p>
           <a className="fb-btn" href={`https://wa.me/${WHATSAPP_ARIA}?text=${msg}`} target="_blank" rel="noreferrer">
             Enviar referencias por WhatsApp
@@ -329,9 +330,18 @@ export default function FormularioBoda() {
             </div>
           </Campo>
           {d.fotos_estado !== 'No haremos sesión' && (
-            <Campo etiqueta="Link de la carpeta con sus fotos" ayuda="Google Drive, WeTransfer, Dropbox, Google Fotos o el link que les mandó su fotógrafo. Si es Drive, revisen que diga “Cualquier persona con el enlace”. De preferencia en la mejor calidad (originales).">
+            <Campo etiqueta="Link de la carpeta con sus fotos" ayuda="Google Drive, WeTransfer, Dropbox, Google Fotos o el link que les mandó su fotógrafo. De preferencia en la mejor calidad (originales).">
               <input type="url" inputMode="url" value={d.link_fotos} onChange={e => setD(p => ({ ...p, link_fotos: limpiarLink(e.target.value) }))} placeholder="https://drive.google.com/…" />
             </Campo>
+          )}
+          {d.fotos_estado !== 'No haremos sesión' && (
+            <div className="fb-aviso-caja">
+              <strong>⚠️ Importante: hagan pública su carpeta</strong>
+              <span>Si la carpeta es privada no podremos ver sus fotos. Antes de copiar el link:</span>
+              <span>• <b>Google Drive:</b> Compartir → Acceso general → <b>“Cualquier persona con el enlace”</b> → Copiar vínculo.</span>
+              <span>• <b>Google Fotos:</b> abran el álbum → Compartir → <b>Crear vínculo</b>.</span>
+              <span>• <b>Dropbox / WeTransfer:</b> el link que generan ya funciona.</span>
+            </div>
           )}
           <Campo etiqueta="¿Alguna foto favorita o indicación?" ayuda="Ej. “la del beso en la playa para la portada”, “no usar la #12”, “el fotógrafo nos las entrega el 20 de enero”.">
             <textarea rows={2} value={d.fotos_notas} onChange={set('fotos_notas')} />
@@ -631,6 +641,8 @@ function Estilos() {
       .fb-gotero-foto canvas { width: 100%; height: auto; display: block; cursor: crosshair; touch-action: manipulation; }
       .fb-gotero-punto { position: absolute; width: 30px; height: 30px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25), 0 2px 8px rgba(0,0,0,.3); transform: translate(-50%, -50%); pointer-events: none; }
       .fb-sugerido { width: 30px; height: 30px; border-radius: 50%; border: 1px solid #E2DCCB; cursor: pointer; padding: 0; }
+      .fb-aviso-caja { display: flex; flex-direction: column; gap: .3rem; background: #FDF6E3; border: 1px solid #E9CF7A; border-radius: 12px; padding: .85rem .95rem; font-size: 13px; line-height: 1.45; color: #5C4A16; }
+      .fb-aviso-caja strong { font-size: 13.5px; color: #3E3110; }
       .fb-familia { border: 1px solid #EFEADC; background: #FCFBF7; border-radius: 14px; padding: 1rem .9rem; display: flex; flex-direction: column; gap: .8rem; }
       .fb-familia-titulo { font-family: var(--font-display, 'Cormorant Garamond', serif); font-size: 22px; font-style: italic; color: #8A6D22; margin: 0; }
       .fb-lista { display: flex; flex-direction: column; gap: .4rem; }
