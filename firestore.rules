@@ -64,6 +64,21 @@ service cloud.firestore {
     }
 
     // ============================================
+    // COLECCIÓN: formularios (lo que mandan los novios desde /formulario)
+    // Cualquiera puede ENVIAR uno nuevo (sin iniciar sesión), pero
+    // solo el admin puede verlos, cambiarlos o borrarlos.
+    // ============================================
+    match /formularios/{formularioId} {
+      allow create: if request.resource.data.estado == 'nuevo'
+        && request.resource.data.novio_1 is string
+        && request.resource.data.novio_2 is string
+        && request.resource.data.whatsapp is string
+        && request.resource.data.novio_1.size() < 200
+        && request.resource.data.novio_2.size() < 200;
+      allow read, update, delete: if esAdmin();
+    }
+
+    // ============================================
     // NOTA IMPORTANTE:
     // El público (invitados sin cuenta buscando su nombre para RSVP)
     // NO tiene acceso directo aquí - por diseño, para que no puedan
